@@ -1025,7 +1025,7 @@ def answer(hands_, method, params):
     if method == "initialize":
         asked, known = params.get("protocolVersion"), ("2024-11-05", "2025-03-26", "2025-06-18")
         return {"protocolVersion": asked if asked in known else known[-1], "capabilities": {"tools": {}},
-                "serverInfo": {"name": "freefall-voice-hands", "version": "0.4.1"}, "instructions": INSTRUCTIONS}
+                "serverInfo": {"name": "freefall-voice-hands", "version": "0.4.2"}, "instructions": INSTRUCTIONS}
     if method == "ping":
         return {}
     if method == "tools/list":

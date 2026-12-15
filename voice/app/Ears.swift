@@ -1,7 +1,16 @@
 import AVFoundation
+import os
 import Speech
 
 struct EarsError: LocalizedError { let errorDescription: String?; init(_ s: String) { errorDescription = s } }
+
+/// Shared with the audio system's own thread: when sound last arrived, and whether to ignore it for now.
+final class Gate: Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: (last: 0.0, closed: false))
+    func beat() { state.withLock { $0.last = ProcessInfo.processInfo.systemUptime } }
+    var last: Double { state.withLock { $0.last } }
+    var closed: Bool { get { state.withLock { $0.closed } } set { state.withLock { $0.closed = newValue } } }
+}
 
 /// The microphone and Apple's on-device speech recognition. Nothing opens the
 /// microphone except `start`, which only the Start and Unmute buttons call.
@@ -10,8 +19,13 @@ struct EarsError: LocalizedError { let errorDescription: String?; init(_ s: Stri
     var onPartial: (String) -> Void = { _ in }
     var onSentence: (String) -> Void = { _ in }
     var onFailure: (String) -> Void = { _ in }
+    var prepare: (AVAudioEngine) throws -> Void = { _ in }      // tests point it at a virtual microphone
     private(set) var isOn = false
-    private var engine: AVAudioEngine?, analyzer: SpeechAnalyzer?, input: AsyncStream<AnalyzerInput>.Continuation?
+    private var engine: AVAudioEngine?, analyzer: SpeechAnalyzer?, input: AsyncStream<AnalyzerInput>.Continuation?, wanted: AVAudioFormat?
+    private let gate = Gate()
+    /// True while a reply is read aloud, so the bot doesn't hear itself. macOS's echo cancelling isn't used: on some devices it
+    /// stopped the microphone or all but silenced it, with nothing to show for it.
+    var paused: Bool { get { gate.closed } set { gate.closed = newValue } }
     private var tasks: [Task<Void, Never>] = []
     private var run = 0
 
@@ -35,7 +49,7 @@ struct EarsError: LocalizedError { let errorDescription: String?; init(_ s: Stri
         try await AssetInventory.assetInstallationRequest(supporting: [try await transcriber(language)])?.downloadAndInstall()
     }
 
-    func start(language: String, cancelEcho: Bool) async throws {
+    func start(language: String) async throws {
         guard !isOn else { return }
         run += 1
         let mine = run
@@ -54,16 +68,11 @@ struct EarsError: LocalizedError { let errorDescription: String?; init(_ s: Stri
         guard mine == run else { return }   // stopped while we were getting ready
         let (stream, input) = AsyncStream<AnalyzerInput>.makeStream()
         let engine = AVAudioEngine()
-        if cancelEcho { try engine.inputNode.setVoiceProcessingEnabled(true) }
-        let natural = engine.inputNode.outputFormat(forBus: 0)
-        guard natural.channelCount > 0, let converter = AVAudioConverter(from: natural, to: wanted) else { throw EarsError("No microphone was found.") }
-        if natural.channelCount > 1 { converter.channelMap = [0] }
-        Self.tap(engine.inputNode, natural, wanted, converter, input)
-        (self.engine, self.analyzer, self.input) = (engine, analyzer, input)
+        (self.engine, self.analyzer, self.input, self.wanted) = (engine, analyzer, input, wanted)
         do {
             try await analyzer.start(inputSequence: stream)
             guard mine == run else { return }
-            try engine.start()
+            try open(engine)
         } catch {
             stop()
             throw error
@@ -72,12 +81,39 @@ struct EarsError: LocalizedError { let errorDescription: String?; init(_ s: Stri
         listen(transcriber, analyzer)
     }
 
+    /// Connects the microphone to the recognition that is running, the first time and after macOS stopped it.
+    private func open(_ engine: AVAudioEngine) throws {
+        guard let wanted, let input else { return }
+        try prepare(engine)
+        let node = engine.inputNode, device = node.inputFormat(forBus: 0), output = node.outputFormat(forBus: 0)
+        let now = output.sampleRate == device.sampleRate ? output : device      // after a change, output can be out of date
+        guard now.channelCount > 0, now.sampleRate > 0 else { throw EarsError("No microphone was found.") }
+        Self.tap(node, now, wanted, input, gate)
+        gate.beat()
+        try engine.start()
+    }
+
+    /// macOS stops an audio engine when the devices change. Without this the app would say "Listening" and hear nothing.
+    private func reopen(_ attempt: Int) {
+        engine?.inputNode.removeTap(onBus: 0)
+        engine?.stop()
+        if attempt > 2 { engine = AVAudioEngine() }        // the same one did not stay on
+        if let engine { try? open(engine) }        // if this fails, the next check sees it
+    }
+
     /// Outside the main actor: the audio system calls the block on its own thread.
-    nonisolated private static func tap(_ node: AVAudioInputNode, _ from: AVAudioFormat, _ to: AVAudioFormat, _ converter: AVAudioConverter,
-                                        _ input: AsyncStream<AnalyzerInput>.Continuation) {
+    nonisolated private static func tap(_ node: AVAudioInputNode, _ from: AVAudioFormat, _ to: AVAudioFormat,
+                                        _ input: AsyncStream<AnalyzerInput>.Continuation, _ gate: Gate) {
+        var converter: AVAudioConverter?
         node.installTap(onBus: 0, bufferSize: 2048, format: from) { buffer, _ in
-            let room = AVAudioFrameCount(Double(buffer.frameLength) * to.sampleRate / from.sampleRate) + 64
-            guard let out = AVAudioPCMBuffer(pcmFormat: to, frameCapacity: room) else { return }
+            gate.beat()
+            if gate.closed { return }
+            if converter?.inputFormat != buffer.format {
+                converter = AVAudioConverter(from: buffer.format, to: to)
+                if buffer.format.channelCount > 1 { converter?.channelMap = [0] }
+            }
+            let room = AVAudioFrameCount(Double(buffer.frameLength) * to.sampleRate / buffer.format.sampleRate) + 64
+            guard let converter, let out = AVAudioPCMBuffer(pcmFormat: to, frameCapacity: room) else { return }
             var fed = false
             converter.convert(to: out, error: nil) { _, status in
                 status.pointee = fed ? .noDataNow : .haveData
@@ -90,7 +126,7 @@ struct EarsError: LocalizedError { let errorDescription: String?; init(_ s: Stri
 
     private func listen(_ transcriber: SpeechTranscriber, _ analyzer: SpeechAnalyzer) {
         let clock = { ProcessInfo.processInfo.systemUptime }
-        var sentence = Utterance()
+        var sentence = Utterance(), revival = Revival()
         tasks = [
             Task { [weak self] in
                 do {
@@ -110,6 +146,13 @@ struct EarsError: LocalizedError { let errorDescription: String?; init(_ s: Stri
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(100))
                     guard let self, self.isOn else { return }
+                    switch revival.step(alive: self.engine?.isRunning == true && clock() - self.gate.last < 2, now: clock()) {
+                    case .fine, .wait: break
+                    case .reopen(let attempt): self.reopen(attempt)
+                    case .giveUp:
+                        self.stop()
+                        return self.onFailure("The microphone stopped and could not be opened again. Check it, then press Unmute.")
+                    }
                     if let done = sentence.take(now: clock()) {
                         self.onSentence(done.text)
                         try? await analyzer.finalize(through: CMTime(seconds: done.through, preferredTimescale: 1000))
@@ -127,6 +170,6 @@ struct EarsError: LocalizedError { let errorDescription: String?; init(_ s: Stri
         input?.finish()
         tasks.forEach { $0.cancel() }
         if let analyzer { Task { await analyzer.cancelAndFinishNow() } }
-        (engine, analyzer, input, tasks) = (nil, nil, nil, [])
+        (engine, analyzer, input, wanted, tasks) = (nil, nil, nil, nil, [])
     }
 }

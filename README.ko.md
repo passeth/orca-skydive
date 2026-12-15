@@ -1,4 +1,4 @@
-# Orca Skydive (비공식, 0.4.1 시험판)
+# Orca Skydive (비공식, 0.4.2 시험판)
 
 [English](README.md) · **한국어**
 
@@ -122,7 +122,7 @@
 | Bot, Chat | 대화할 봇과 채팅. "empty"는 아직 아무것도 묻지 않은 채팅이고, 괄호 안은 채팅 ID의 앞부분입니다. |
 | Language | 말할 언어: 한국어 또는 English |
 | Use the microphone | 끄면 창에 글로 씁니다. |
-| Read replies aloud | 답변의 앞 400자를 맥이 읽어 줍니다. 말을 시작하면 읽기를 멈춥니다. |
+| Read replies aloud | 답변의 앞 400자를 맥이 읽어 줍니다. 봇이 자기 목소리를 듣지 않도록 그동안 마이크는 쉽니다. 읽기를 끊으려면 **Stop the bot**을 누르세요. |
 | Let the bot use any app except blocked ones | 차단된 앱을 뺀 모든 앱 허용. 끄면 허용할 앱을 적는 칸이 나옵니다. |
 | Let the bot see app screenshots | 기본은 꺼짐이며, 봇은 앱의 글자와 버튼 정보를 읽습니다. 그림 위주인 앱에서 켜세요. |
 | Leave the bot its shell and other tools | 켜면 다른 도구까지 쓰는 세션, 끄면 앱 전용 세션 |
@@ -203,7 +203,8 @@ Orca 패널에서는 봇, 채팅, 시간, 앱만 미리 채울 수 있습니다.
 | 패널에 **Not running**이 보임 | **Open Orca Skydive Voice**를 누르세요. |
 | 새 채팅이 목록에 없음 | Voice 창을 한 번 누르거나 봇을 다시 고르면 목록을 새로 불러옵니다. |
 | "That chat has changed since the list was loaded" | 그사이 채팅 이름이 바뀌었거나 사용되어 시작하지 않았습니다. 채팅을 다시 고르세요. |
-| 말을 듣지 못함 | **Unmute** 버튼이 보이는지 확인하고, 시스템 설정 > 개인정보 보호 및 보안에서 마이크와 음성 인식을 확인하세요. 앱을 새로 만들면 macOS가 다시 물을 수 있습니다. 그동안 글로 써도 됩니다. |
+| 말을 듣지 못함 | 답변을 읽는 동안에는 마이크가 쉽니다. 그때가 아니라면 **Unmute** 버튼이 보이는지 확인하고, 시스템 설정 > 개인정보 보호 및 보안에서 마이크와 음성 인식을 확인하세요. 앱을 새로 만들면 macOS가 다시 물을 수 있습니다. 그동안 글로 써도 됩니다. |
+| "The microphone stopped and could not be opened again" | 오디오 장치가 바뀐 뒤 마이크가 돌아오지 않았습니다. 마이크를 확인하고 **Unmute**를 누르세요. |
 | 봇에 `hands` 도구가 없음 | `orca bot tools --bot 봇이름`으로 확인하고 **새 채팅**을 여세요. |
 | 허용한 앱인데 봇이 거절함 | 봇 지침에 제한이 있을 수 있습니다. 설치 5번을 보세요. |
 | "The guard is not running" | `COMMANDS.md`의 1단계를 확인하고 새 채팅을 여세요. 또는 다른 도구를 켜고 시작하세요. |

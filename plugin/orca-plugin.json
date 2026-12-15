@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "freefall-orca",
   "name": "Orca Skydive (unofficial)",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Talk to one Orca bot while it uses the Mac apps you choose: pick the bot, watch it, stop it. Listening happens in the Orca Skydive Voice app, only while you keep a session on.",
   "engines": { "orca": ">=1.4.248" },
   "execution": "trusted-worker",

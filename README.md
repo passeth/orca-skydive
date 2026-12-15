@@ -1,4 +1,4 @@
-# Orca Skydive (unofficial, 0.4.1 release candidate)
+# Orca Skydive (unofficial, 0.4.2 release candidate)
 
 **English** · [한국어 설명서](README.ko.md)
 
@@ -123,7 +123,7 @@ the others even when you allow them here. Something like this in `~/.orca/bots/N
 | Bot, Chat | Who you talk to, and in which chat. "empty" marks a chat where nothing was ever asked; the code in brackets is the start of its ID. |
 | Language | The language you speak: 한국어 or English |
 | Use the microphone | Off means you type in the window instead |
-| Read replies aloud | Your Mac reads the first 400 characters of each reply. Speaking cuts it off. |
+| Read replies aloud | Your Mac reads the first 400 characters of each reply. The microphone pauses meanwhile, so the bot doesn't hear itself. Press **Stop the bot** to cut the reading off. |
 | Let the bot use any app except blocked ones | Off shows a field for the apps it may use |
 | Let the bot see app screenshots | Off by default: the bot reads an app's text and controls. Turn it on for apps that are mostly pictures. |
 | Leave the bot its shell and other tools | On is a session with its other tools; off is apps only |
@@ -206,7 +206,8 @@ it also ends if the guard isn't seen within about 30 seconds of your first messa
 | The panel says **Not running** | Press **Open Orca Skydive Voice** |
 | Your new chat isn't in the list | Click the Voice window, or choose the bot again: that reloads the list |
 | "That chat has changed since the list was loaded" | Choose the chat again. It was renamed or used meanwhile, so nothing was started. |
-| It doesn't hear you | Check for **Unmute**, then System Settings > Privacy & Security > Microphone and Speech Recognition. macOS may ask again after each build. You can type meanwhile. |
+| It doesn't hear you | While a reply is read aloud the microphone is paused. Otherwise check for **Unmute**, then System Settings > Privacy & Security > Microphone and Speech Recognition. macOS may ask again after each build. You can type meanwhile. |
+| "The microphone stopped and could not be opened again" | The sound devices changed and the microphone didn't come back. Check it, then press **Unmute**. |
 | The bot has no `hands` tools | Run `orca bot tools --bot NAME`, then open a **new** chat |
 | The bot refuses an app you allowed | Its own instructions may limit it. See step 5 of the setup. |
 | "The guard is not running" | Check step 1 in `COMMANDS.md` and open a new chat, or start with its other tools |

@@ -37,7 +37,8 @@ struct Line: Identifiable { let id = UUID(); let who, text: String }
     @Published var hearing = ""
     @Published var doing = ""
     @Published var lines: [Line] = []
-    @Published var micOn = false { didSet { if micOn != oldValue { send(["do": "mic", "on": micOn]) } } }
+    @Published var micOn = false { didSet { if micOn != oldValue { tellMic() } } }
+    @Published var reading = false { didSet { ears.paused = reading; if reading != oldValue { tellMic() } } }     // the microphone rests meanwhile
     @Published var asking = ""          // an app action waiting for your yes or no
     @Published var fromOrca = false     // the panel in Orca filled in the form
     @Published var typed = ""
@@ -95,6 +96,8 @@ struct Line: Identifiable { let id = UUID(); let who, text: String }
         try? toEngine.write(contentsOf: data)
     }
 
+    private func tellMic() { send(["do": "mic", "on": micOn && !reading]) }
+
     private func add(_ who: String, _ text: String) { lines = (lines + [Line(who: who, text: text)]).suffix(60) }
 
     private func take(_ e: [String: Any]) {
@@ -129,7 +132,12 @@ struct Line: Identifiable { let id = UUID(); let who, text: String }
         case "say":
             let u = AVSpeechUtterance(string: text)
             u.voice = AVSpeechSynthesisVoice(language: language)
+            reading = true
             voice.speak(u)
+            Task {
+                repeat { try? await Task.sleep(for: .milliseconds(400)) } while voice.isSpeaking      // also lets the room's echo fade
+                reading = false
+            }
         case "hush": voice.stopSpeaking(at: .immediate)
         default: break
         }
@@ -180,7 +188,7 @@ struct Line: Identifiable { let id = UUID(); let who, text: String }
     func openMic() {
         Task {
             do {
-                try await ears.start(language: language, cancelEcho: speak)
+                try await ears.start(language: language)
                 if !on { ears.stop() }
                 micOn = ears.isOn
             } catch {
@@ -205,7 +213,7 @@ struct Line: Identifiable { let id = UUID(); let who, text: String }
         }
     }
 
-    var label: String { Self.label(state, mic: micOn) }
+    var label: String { on && micOn && reading ? "Reading aloud, microphone paused" : Self.label(state, mic: micOn) }
     /// The engine's "listening" only means on with nothing running; whether anything is heard is `mic`.
     nonisolated static func label(_ state: String, mic: Bool) -> String {
         switch state {
@@ -225,7 +233,7 @@ struct Line: Identifiable { let id = UUID(); let who, text: String }
         default: nil
         }
     }
-    var icon: String { !on ? "mic.slash" : micOn ? "mic.fill" : "mic.slash.fill" }
+    var icon: String { !on ? "mic.slash" : micOn && !reading ? "mic.fill" : "mic.slash.fill" }
 }
 
 struct Setup: View {
@@ -238,7 +246,7 @@ struct Setup: View {
             Picker("Chat", selection: $m.chat) { Text("Choose").tag(""); ForEach(m.chats) { Text($0.title).tag($0.id) } }.disabled(m.chats.isEmpty)
             Picker("Language", selection: $m.language) { Text("한국어").tag("ko-KR"); Text("English").tag("en-US") }
             Toggle("Use the microphone", isOn: $m.useMic)
-            Toggle("Read replies aloud", isOn: $m.speak)
+            Toggle("Read replies aloud (the microphone pauses meanwhile)", isOn: $m.speak)
             Toggle("Let the bot use any app except blocked ones", isOn: $m.everyApp)
             if !m.everyApp { TextField("Apps it may use", text: $m.apps, prompt: Text("com.apple.Notes")) }
             Toggle("Let the bot see app screenshots", isOn: $m.screenshots)

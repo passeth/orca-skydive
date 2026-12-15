@@ -1,6 +1,16 @@
 # Status: what is proven, and what isn't
 
-Release candidate 0.4.1-rc1, 2026-12-15. Tried on one Mac only: Apple silicon, macOS 27.2.1, Orca 1.4.310, Claude Code 2.1.347.
+Release candidate 0.4.2-rc1, 2026-12-15. Tried on one Mac only: Apple silicon, macOS 27.2.1, Orca 1.4.310, Claude Code 2.1.347.
+
+## What 0.4.2 fixes
+
+In 0.4.1, with **Read replies aloud** on, the microphone could stop about a second after Start while the window still said "Listening". macOS's echo
+cancelling changed the sound devices, macOS then stopped the recording, and the app didn't notice. 0.4.2 doesn't use echo cancelling: the microphone
+pauses while a reply is read aloud. If the devices change for another reason, the app opens the microphone again, or says that it couldn't.
+
+Tested with the real speech recognition, made-up speech and a virtual microphone, three times: it hears, hears nothing while paused, hears again
+afterwards, and still hears after the device changes twice. The 0.4.1 code went deaf in the same test. Not yet tried with a real microphone.
+Only the Voice app's listening changed, so the results below that name 0.4.1 still apply to the rest.
 
 ## With a real bot
 
@@ -39,20 +49,22 @@ All of these use scripted speech, fake bots and fake apps. `./run-tests.sh` runs
 | `test_release` | 6 of 6 passed | Planted keys, private paths, extra files, links and binaries are caught; the archive is repeatable |
 | `orca plugin test` | 13 of 13 passed; `orca plugin check` drew all 7 sample screens | Panel and commands, including against the real engine |
 | `claude_offline` | 5 of 5 passed | The real Claude Code program, in a sandbox with a scripted model, obeys the guard |
-| App build and `--selftest` | Passed | It compiles, splits speech into sentences, and never swaps in another chat. It doesn't open the window. |
+| App build and `--selftest` | Passed | It compiles, splits speech into sentences, decides when to open a dead microphone again, and never swaps in another chat. It doesn't open the window. |
 
 Four safety checks (Return, changed controls, out-of-date chats, refused apps) were also broken on purpose, one at a time. The tests failed each time,
 as they should.
 
 ## Not tested
 
-- The `hands` app control and its approval questions in 0.4.1 with the real microphone
+- 0.4.2 with a real microphone
+- The `hands` app control and its approval questions with a real microphone since 0.4.1
 - Approving or refusing by voice with a real microphone, how well replies are read aloud, English speech, and apps other than FixtureApp, Chrome and Calculator
 - The steps in `COMMANDS.md` on any other Mac
 - Intel Macs, macOS 26, other Orca versions, and bots that aren't Claude Code
 
 ## Known limits
 
+- While a reply is read aloud, nothing you say is heard, "stop" included. Use the **Stop the bot** button.
 - **The guard is not a security boundary.** It's a Claude Code hook in a folder the bot can write to. Outside a session, a bot with a shell
   can change it. Commands already running when a session starts keep going. **Full access is not sandboxed**: if the guard fails, nothing asks
   you before the bot uses its other tools. With Ask for approval, Orca would still ask.

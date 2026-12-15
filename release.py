@@ -17,7 +17,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-VERSION = "0.4.1-rc1"
+VERSION = "0.4.2-rc1"
 FILES = """.gitignore LICENSE LICENSE-Freefall NOTICE.md PRIVACY.md README.md README.ko.md STATUS.md config.example.json configure.py release.py run-tests.sh
 bot/COMMANDS.template.md bot/settings.template.json
 plugin/.gitignore plugin/orca-plugin.json plugin/tsconfig.json
