@@ -9,7 +9,8 @@ cancelling changed the sound devices, macOS then stopped the recording, and the 
 pauses while a reply is read aloud. If the devices change for another reason, the app opens the microphone again, or says that it couldn't.
 
 Tested with the real speech recognition, made-up speech and a virtual microphone, three times: it hears, hears nothing while paused, hears again
-afterwards, and still hears after the device changes twice. The 0.4.1 code went deaf in the same test. Not yet tried with a real microphone.
+afterwards, and still hears after the device changes twice. The 0.4.1 code went deaf in the same test.
+With a real microphone there was one short session: it heard the request, the bot answered, and the microphone stayed on until the end.
 Only the Voice app's listening changed, so the results below that name 0.4.1 still apply to the rest.
 
 ## With a real bot
@@ -56,7 +57,7 @@ as they should.
 
 ## Not tested
 
-- 0.4.2 with a real microphone
+- 0.4.2 with a real microphone for longer, and hearing the next request after a reply was read aloud
 - The `hands` app control and its approval questions with a real microphone since 0.4.1
 - Approving or refusing by voice with a real microphone, how well replies are read aloud, English speech, and apps other than FixtureApp, Chrome and Calculator
 - The steps in `COMMANDS.md` on any other Mac
