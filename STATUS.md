@@ -13,6 +13,9 @@ One real Orca bot (Claude Code, Full access), with made-up data.
 - With its other tools: the bot talks, writes a small program and runs it in its shell, counts Orca's bots with the `orca` command, and adds two
   numbers in Calculator.
 
+**0.4.1, with the real microphone and its window:** in ordinary use on the same Mac, spoken Korean reached a bot with its other tools on, which
+answered, used its shell and worked with an app. That bot had no `hands` tools, so this doesn't prove the app control or its approval questions.
+
 **Earlier versions, with the real microphone:** spoken Korean requests reached the bot, which used FixtureApp (0.3.0) and read web pages in Chrome (0.4.0).
 In 0.3.0 one message went to an older chat, because the chat list was out of date. 0.4.1 refuses to start in that case.
 
@@ -33,18 +36,18 @@ All of these use scripted speech, fake bots and fake apps. `./run-tests.sh` runs
 | `test_voice` | 35 of 35 passed | Sending, correcting, stopping, limits, approvals, out-of-date chat lists, every way a session ends, what the panel may do |
 | `test_guard` | 13 of 13 passed | Tools refused in apps-only sessions, broken or missing guard, session ended if the guard never runs, wrong bot refused |
 | `test_configure` | 10 of 10 passed | Unsafe names and paths refused, nothing overwritten, nothing activated, Freefall left out by default, names and steps as intended |
-| `test_release` | 5 of 5 passed | Planted keys, private paths, extra files, links and binaries are caught; the archive is repeatable |
+| `test_release` | 6 of 6 passed | Planted keys, private paths, extra files, links and binaries are caught; the archive is repeatable |
 | `orca plugin test` | 13 of 13 passed; `orca plugin check` drew all 7 sample screens | Panel and commands, including against the real engine |
 | `claude_offline` | 5 of 5 passed | The real Claude Code program, in a sandbox with a scripted model, obeys the guard |
-| App build and `--selftest` | Passed | It compiles, splits speech into sentences, and never swaps in another chat. The window itself wasn't opened. |
+| App build and `--selftest` | Passed | It compiles, splits speech into sentences, and never swaps in another chat. It doesn't open the window. |
 
 Four safety checks (Return, changed controls, out-of-date chats, refused apps) were also broken on purpose, one at a time. The tests failed each time,
 as they should.
 
 ## Not tested
 
-- 0.4.1 with the real microphone and its window
-- Approving or refusing by voice with a real microphone, replies read aloud, English speech, and apps other than FixtureApp, Chrome and Calculator
+- The `hands` app control and its approval questions in 0.4.1 with the real microphone
+- Approving or refusing by voice with a real microphone, how well replies are read aloud, English speech, and apps other than FixtureApp, Chrome and Calculator
 - The steps in `COMMANDS.md` on any other Mac
 - Intel Macs, macOS 26, other Orca versions, and bots that aren't Claude Code
 

@@ -37,6 +37,15 @@ class ReleaseTest(unittest.TestCase):
         (self.dir / "README.md").write_bytes(b"\xcf\xfa\xed\xfe\0")
         self.assertIn("not a small text file", self.audit())
 
+    def test_only_the_repository_address_may_name_its_owner_in_the_readme(self):
+        name, path = "".join(["jdoe", "-mac"]), self.dir / "README.md"
+        path.write_text(f"git clone https://github.com/{name}/orca-skydive.git\n")
+        self.assertEqual(self.audit(), "")
+        path.write_text(f"https://github.com/{name}/another.git\n")
+        self.assertIn("README.md: contains", self.audit())
+        (self.dir / "STATUS.md").write_text(f"https://github.com/{name}/orca-skydive.git\n")
+        self.assertIn("STATUS.md: contains", self.audit())
+
     def test_only_the_copyright_line_may_name_a_person(self):
         name, path = "".join(["jdoe", "-mac"]), self.dir / "LICENSE"
         path.write_text(f"MIT License\n\nCopyright (c) 2026 {name}\n")

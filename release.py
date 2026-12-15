@@ -18,7 +18,7 @@ import tarfile
 from pathlib import Path
 
 VERSION = "0.4.1-rc1"
-FILES = """.gitignore LICENSE LICENSE-Freefall NOTICE.md PRIVACY.md README.md STATUS.md config.example.json configure.py release.py run-tests.sh
+FILES = """.gitignore LICENSE LICENSE-Freefall NOTICE.md PRIVACY.md README.md README.ko.md STATUS.md config.example.json configure.py release.py run-tests.sh
 bot/COMMANDS.template.md bot/settings.template.json
 plugin/.gitignore plugin/orca-plugin.json plugin/tsconfig.json
 plugin/src/config.ts plugin/src/panel.check.ts plugin/src/panel.test.tsx plugin/src/panel.tsx plugin/src/protocol.ts plugin/src/voice.test.ts plugin/src/voice.ts plugin/src/worker.ts
@@ -68,6 +68,8 @@ def audit(root, words):
             continue
         if name == "LICENSE":       # names its copyright holder on purpose, on that one line only
             text = re.sub(r"^Copyright \(c\) \d{4} [\w-]+$", "", text, count=1, flags=re.M)
+        if name in ("README.md", "README.ko.md"):      # this repository's own address, for `git clone`
+            text = re.sub(r"https://github\.com/[\w-]+/orca-skydive\.git\b", "", text)
         wrong += [f"{name}: contains {what}" for what, rule in BAD.items() if re.search(rule, text)]
         wrong += [f"{name}: contains this Mac's user, home folder or host name" for w in words if w.lower() in text.lower()][:1]
     license_ = root / "LICENSE-Freefall"
