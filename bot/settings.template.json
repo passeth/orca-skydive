@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "/usr/bin/python3",
+        "args": ["-I", "-B", "ENGINE", "guard", "BOT"], "timeout": 10, "onFailure": "block" } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "timeout": 10,
+        "command": "/usr/bin/python3 -I -B 'ENGINE' guard 'BOT' 2>/dev/null || true" } ] }
+    ]
+  }
+}

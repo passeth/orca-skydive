@@ -1,0 +1,10 @@
+{
+  "orca_cli": "/Applications/Orca.app/Contents/Resources/bin/orca",
+  "output_dir": "~/freefall-for-orca-local",
+  "bot": "",
+  "apps": [],
+  "other_tools": false,
+  "language": "ko-KR",
+  "freefall_command": null,
+  "offer_freefall_to_every_agent": false
+}
